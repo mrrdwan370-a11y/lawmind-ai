@@ -1,0 +1,4 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [path("", views.current), path("plans/", views.plans), path("webhook/", views.webhook)]

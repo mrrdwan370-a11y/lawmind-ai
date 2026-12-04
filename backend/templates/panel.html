@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LawMind AI - Admin</title>
+<style>
+:root{--bg:#0B1120;--bg2:#111827;--card:#172033;--gold:#D4AF37;--t:#F8FAFC;--t2:#94A3B8;--ok:#22C55E;--err:#EF4444;--b:#2A3550}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,"Noto Sans Arabic",sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:14px 20px;background:var(--bg2);border-bottom:1px solid var(--b)}
+h1{font-size:18px;margin:0;color:var(--gold);flex:1}main{max-width:1100px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:16px;margin-bottom:14px}
+.n{font-size:26px;color:var(--gold);font-weight:700}.s{color:var(--t2);font-size:12px}
+input,select,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--b);background:var(--bg2);color:var(--t)}
+button{background:var(--gold);color:var(--bg);font-weight:700;border:0;cursor:pointer}button.o{background:none;color:var(--gold);border:1px solid var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--b);text-align:start}
+.tag{padding:2px 8px;border-radius:20px;font-size:11px;border:1px solid}.ready,.v{color:var(--ok)}.failed{color:var(--err)}.pending,.processing{color:orange}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}#login{max-width:360px;margin:60px auto}
+</style></head><body>
+<header><h1>LawMind AI - Admin Control Panel</h1><span id="who" class="s"></span><button class="o" id="out" hidden>Sign out</button></header>
+<main>
+<div id="login" class="card"><h3>Sign in (admin role)</h3><div class="row"><input id="em" placeholder="Email" type="email"><input id="pw" placeholder="Password" type="password"></div><p><button id="go">Sign in</button> <span id="err" class="failed"></span></p></div>
+<div id="app" hidden>
+<div class="grid" id="stats"></div>
+<div class="card"><h3>Upload legal document</h3>
+<div class="row"><input id="t" placeholder="Title"><select id="cat"></select><select id="ty"><option>law</option><option>regulation</option><option>decree</option><option>constitution</option><option>judgment</option><option>principle</option><option>book</option><option>research</option></select></div><br>
+<div class="row"><input id="au" placeholder="Issuing authority / court"><input id="sid" placeholder="Source identifier (gazette no.)"><input id="surl" placeholder="Source URL"></div><br>
+<div class="row"><input id="pd" type="date" title="Publication date"><select id="rs"><option value="current">current</option><option value="amended">amended</option><option value="repealed">repealed</option><option value="unknown">unknown</option></select><select id="sl"><option value="official">official full text</option><option value="secondary">secondary summary</option><option value="unknown">unknown</option></select></div><br>
+<input id="f" type="file" accept=".pdf,.docx,.txt"> <button id="up">Upload and index</button> <span id="um" class="s"></span></div>
+<div class="card"><h3>Ingestion pipeline <button class="o" id="ri" style="float:right">Rebuild index</button></h3><table id="pipe"></table></div>
+<div class="card"><h3>Users</h3><table id="users"></table></div>
+<div class="card"><h3>Audit log (latest 200)</h3><table id="audit"></table></div>
+</div></main>
+<script>
+const $=i=>document.getElementById(i);let tok=localStorage.lm_a||"",ref=localStorage.lm_r||"";
+async function api(p,o={},retry=true){o.headers=Object.assign({Authorization:"Bearer "+tok},o.headers||{});
+ const r=await fetch("/api/v1/"+p,o);if(r.status==401&&retry&&ref){const x=await fetch("/api/v1/auth/refresh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh:ref})});
+ if(x.ok){const d=await x.json();tok=d.access;ref=d.refresh||ref;localStorage.lm_a=tok;localStorage.lm_r=ref;return api(p,o,false)}}return r}
+const J=async(p,o)=>{const r=await api(p,o);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);return r.json()};
+const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){try{const s=await J("admin-api/stats/");$("login").hidden=true;$("app").hidden=false;$("out").hidden=false;
+ $("stats").innerHTML=Object.entries(s).filter(([k,v])=>typeof v!="object").map(([k,v])=>`<div class="card"><div class="n">${e(v)}</div><div class="s">${e(k)}</div></div>`).join("");
+ const cats=await J("library/categories/");$("cat").innerHTML=cats.map(c=>`<option value="${e(c.slug)}">${e(c.name_en)} / ${e(c.name_ar)}</option>`).join("");
+ const p=await J("library/admin/pipeline/");$("pipe").innerHTML="<tr><th>Title<th>Status<th>Passages<th>Verified<th>Law status<th></tr>"+p.map(d=>`<tr><td>${e(d.title)}<div class="s failed">${e(d.error)}</div><td><span class="tag ${e(d.status)}">${e(d.status)}</span><td>${d.passages}<td class="${d.verified?"v":""}">${d.verified?"verified":"unverified"}<td>${e(d.repeal_status)}<td><button class="o" data-v="${d.id}" data-s="${!d.verified}">${d.verified?"Unverify":"Verify"}</button> <button class="o" data-r="${d.id}">Mark repealed</button></tr>`).join("");
+ const u=await J("admin-api/users/");$("users").innerHTML="<tr><th>Email<th>Role<th></tr>"+u.map(x=>`<tr><td>${e(x.email)}<td><select data-u="${x.id}">${["lawyer","student","researcher","admin"].map(r=>`<option ${r==x.role?"selected":""}>${r}</option>`).join("")}</select></tr>`).join("");
+ const a=await J("admin-api/audit/");$("audit").innerHTML=a.map(x=>`<tr><td class="s">${e(x.at).slice(0,19)}<td>${e(x.user)}<td>${e(x.action)}<td>${e(x.target)}</tr>`).join("")}
+ catch(x){$("login").hidden=false;$("app").hidden=true}}
+$("go").onclick=async()=>{$("err").textContent="";const r=await fetch("/api/v1/auth/login/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("em").value,password:$("pw").value})});
+ if(!r.ok){$("err").textContent="Invalid credentials";return}const d=await r.json();tok=d.access;ref=d.refresh;localStorage.lm_a=tok;localStorage.lm_r=ref;$("who").textContent=d.user.email;load()};
+$("out").onclick=()=>{localStorage.clear();location.reload()};
+$("up").onclick=async()=>{const f=$("f").files[0];if(!f){$("um").textContent="Pick a file";return}const fd=new FormData();fd.append("file",f);
+ for(const [k,i] of [["title","t"],["category","cat"],["doc_type","ty"],["authority","au"],["source_id","sid"],["source_url","surl"],["publication_date","pd"],["repeal_status","rs"],["source_level","sl"]])fd.append(k,$(i).value);
+ $("um").textContent="Processing...";const r=await api("library/admin/upload/",{method:"POST",body:fd});const d=await r.json();$("um").textContent=r.ok?"Indexed":"Failed: "+(d.error||d.detail);load()};
+$("ri").onclick=async()=>{const d=await J("admin-api/reindex/",{method:"POST"});alert("Reindexed "+d.reindexed_passages+" passages")};
+document.addEventListener("click",async ev=>{const t=ev.target;if(t.dataset.v){await J("library/admin/verify/"+t.dataset.v+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({verified:t.dataset.s=="true"})});load()}
+ if(t.dataset.r){await J("library/admin/verify/"+t.dataset.r+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({repeal_status:"repealed"})});load()}});
+document.addEventListener("change",async ev=>{const t=ev.target;if(t.dataset.u){await J("admin-api/users/"+t.dataset.u+"/role/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:t.value})})}});
+if(tok)load();
+</script></body></html>

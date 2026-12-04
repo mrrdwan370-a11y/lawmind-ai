@@ -1,0 +1,11 @@
+app/build/
+app/.dart_tool/
+**/.gradle/
+**/local.properties
+backend/db.sqlite3
+backend/private_media/
+backend/media/
+.env
+__pycache__/
+*.pyc
+*.log

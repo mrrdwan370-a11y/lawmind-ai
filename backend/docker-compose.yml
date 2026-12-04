@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: lawmind, POSTGRES_USER: lawmind, POSTGRES_PASSWORD: change-me}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://lawmind:change-me@db:5432/lawmind
+    ports: ["8000:8000"]
+    depends_on: [db]
+    volumes: [private_media:/var/lawmind/private_media]
+volumes: {pgdata: {}, private_media: {}}
