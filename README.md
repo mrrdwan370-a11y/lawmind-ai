@@ -2,6 +2,13 @@
 
 Arabic-first legal research assistant for Egyptian law. Flutter app + Django REST backend.
 
+## Live backend (free tier)
+- API base: https://lawmindai.pythonanywhere.com
+- Health: https://lawmindai.pythonanywhere.com/api/v1/health/
+- Django admin: https://lawmindai.pythonanywhere.com/admin/ (Arabic RTL)
+- Host: PythonAnywhere free account `lawmindai`, Python 3.13 + virtualenv, SQLite, WhiteNoise static.
+- The release APK is built with this URL baked in (`vars.API_URL` in `.github/workflows/apk.yml`); the login screen can still override it.
+
 ## Layout
 - `backend/` Django 5.2, DRF, SimpleJWT. Apps: accounts, legal_library, rag_engine, ai_assistant, case_management, document_processing, legal_reports, notifications, subscriptions, audit_logs.
 - `app/` Flutter client (AR/EN, RTL, dark + gold).
