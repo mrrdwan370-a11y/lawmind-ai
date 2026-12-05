@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LawMind AI — خادم التطبيق</title>
+<style>
+  :root{--bg:#0d0f12;--gold:#c9a227;--gold2:#e5c76b;--text:#e9e6df;--muted:#9a968c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#1b1f26 0%,#0d0f12 60%);
+       color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;
+       display:flex;align-items:center;justify-content:center;padding:32px}
+  .card{max-width:660px;width:100%;background:linear-gradient(180deg,#171b21,#12151a);
+        border:1px solid #262b33;border-radius:20px;padding:36px 32px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--gold2),var(--gold));
+        display:flex;align-items:center;justify-content:center;color:#12151a;font-weight:800;font-size:21px;flex:0 0 auto}
+  h1{font-size:26px;margin:0}
+  .sub{color:var(--gold2);font-size:13px;margin-top:3px}
+  p{line-height:1.95;margin:0 0 14px;font-size:15px}
+  .status{display:inline-flex;align-items:center;gap:9px;background:#12211a;border:1px solid #1e3a2b;
+          color:#7fd6a4;padding:7px 13px;border-radius:999px;font-size:13px;margin-bottom:20px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84}
+  .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  a.btn{flex:1 1 150px;text-align:center;text-decoration:none;padding:13px 16px;border-radius:12px;
+        border:1px solid #2b313a;color:var(--text);background:#1a1e25;font-size:14px}
+  a.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#12151a;font-weight:700;border-color:transparent}
+  .foot{margin-top:26px;padding-top:18px;border-top:1px solid #232830;color:var(--muted);font-size:12px;line-height:1.8}
+  code{background:#0f1216;border:1px solid #242a32;border-radius:6px;padding:2px 7px;color:var(--gold2);
+       font-size:12px;direction:ltr;display:inline-block;font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <div class="mark">L</div>
+    <div>
+      <h1>LawMind AI</h1>
+      <div class="sub">منصة البحث القانوني — خادم التطبيق (API)</div>
+    </div>
+  </div>
+
+  <div class="status"><span class="dot"></span> الخادم يعمل</div>
+
+  <p>هذا العنوان هو خادم واجهة برمجة التطبيقات (API) لتطبيق <strong>LawMind AI</strong> للبحث القانوني. الصفحة التي تراها ليست واجهة التطبيق: التطبيق هو تطبيق أندرويد يتصل بهذا الخادم.</p>
+
+  <p>للاستخدام: ثبّت تطبيق LawMind AI على هاتفك، واترك عنوان الخادم كما هو <code>https://lawmindai.pythonanywhere.com</code>، ثم أنشئ حسابًا وسجّل الدخول.</p>
+
+  <p>للمسؤول: لوحة الويب ولوحة الإدارة متاحتان من الروابط التالية.</p>
+
+  <div class="links">
+    <a class="btn gold" href="/panel/">لوحة الويب</a>
+    <a class="btn" href="/admin/">لوحة الإدارة</a>
+    <a class="btn" href="/api/v1/health/">حالة الخادم (JSON)</a>
+  </div>
+
+  <div class="foot">
+    المكتبة القانونية فارغة حتى يرفع المسؤول مصادر حقيقية موثّقة. المساعد يعمل بالاسترجاع فقط ما لم يُضبط مزوّد ذكاء اصطناعي على الخادم. المعلومات للمساعدة في البحث القانوني ولا تغني عن استشارة محامٍ مرخّص.
+  </div>
+</main>
+</body>
+</html>
