@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
+    path("", TemplateView.as_view(template_name="landing.html"), name="landing"),
     path("admin/", admin.site.urls),
     path("panel/", TemplateView.as_view(template_name="panel.html")),
     path("api/v1/", include([
