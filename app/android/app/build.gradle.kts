@@ -29,11 +29,22 @@ android {
         versionName = flutter.versionName
     }
 
+    val ksPath = System.getenv("LAWMIND_KEYSTORE_PATH")
+    signingConfigs {
+        if (ksPath != null && file(ksPath).exists()) {
+            create("lawmind") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("LAWMIND_KEYSTORE_PASSWORD")
+                keyAlias = "lawmind"
+                keyPassword = System.getenv("LAWMIND_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Stable release key from CI secrets; falls back to the debug key for local builds.
+            signingConfig = signingConfigs.findByName("lawmind") ?: signingConfigs.getByName("debug")
         }
     }
 }
