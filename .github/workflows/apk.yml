@@ -18,15 +18,23 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Build
+      - name: Build lite (arm64 only)
         working-directory: app
         run: |
           flutter pub get
+          flutter build apk --release --target-platform android-arm64 --dart-define=API_URL=${{ vars.API_URL || 'https://lawmindai.pythonanywhere.com' }}
+          cp build/app/outputs/flutter-apk/app-release.apk ../lawmind-ai-arm64.apk
+      - name: Build full (all ABIs)
+        working-directory: app
+        run: |
           flutter build apk --release --dart-define=API_URL=${{ vars.API_URL || 'https://lawmindai.pythonanywhere.com' }}
+          cp build/app/outputs/flutter-apk/app-release.apk ../lawmind-ai.apk
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/app/outputs/flutter-apk/app-release.apk lawmind-ai.apk
+          SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
+          sha256sum lawmind-ai.apk lawmind-ai-arm64.apk > SHA256SUMS.txt
+          gh release create "build-$SHORT" lawmind-ai.apk lawmind-ai-arm64.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "LawMind AI build $SHORT" --notes "Built from commit $GITHUB_SHA. lawmind-ai-arm64.apk is the smaller arm64-only build for modern phones." || true
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest lawmind-ai.apk --title "LawMind AI APK" --notes "Latest build from main. Server URL can be changed on the login screen."
+          gh release create latest lawmind-ai.apk lawmind-ai-arm64.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "LawMind AI APK" --notes "Latest build from main (commit $GITHUB_SHA). Pinned copy: release build-$SHORT."
