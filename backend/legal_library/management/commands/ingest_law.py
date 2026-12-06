@@ -52,4 +52,9 @@ class Command(BaseCommand):
         if batch:
             Passage.objects.bulk_create(batch)
         doc.processing_status = "ready"; doc.save()
+        try:
+            from rag_engine.retrieval import build_index_cache
+            build_index_cache()
+        except Exception:
+            pass
         self.stdout.write(f"{d['title']}: {doc.passages.count()} passages, doc id {doc.id}")
