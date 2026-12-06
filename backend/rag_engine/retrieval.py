@@ -1,6 +1,9 @@
 """Hybrid retrieval: keyword (BM25-style) + semantic (cosine) fused with reciprocal-rank fusion,
 then rule-based reranking (exact article number, law-name match) and validity/version checks."""
+import gzip
 import math
+import os
+import pickle
 import re
 from collections import Counter
 
@@ -62,21 +65,60 @@ def _candidates(filters):
 
 
 _IDX = {"sig": None}
+_CACHE_NAME = ".rag_index.pkl.gz"
+
+
+def _cache_path():
+    from django.conf import settings
+    import os
+    return getattr(settings, "RAG_INDEX_CACHE", None) or os.path.join(str(settings.BASE_DIR), _CACHE_NAME)
+
+
+def _build_index(sig=None, path=None):
+    """Build the inverted index over passage text and persist it so a fresh worker loads instead of rebuilding."""
+    inv, ln, art = {}, {}, {}
+    for pid, norm, an in Passage.objects.order_by().values_list("id", "normalized", "article_number").iterator(chunk_size=2000):
+        c = Counter(stem(w) for w in re.findall(r"\w+", norm or ""))
+        ln[pid] = sum(c.values())
+        for w, f in c.items():
+            inv.setdefault(w, {})[pid] = f
+        art[pid] = (normalize(an or "").split()[0:1] or [""])[0]
+    if sig is None:
+        sig = (Passage.objects.count(), Passage.objects.order_by("-id").values_list("id", flat=True).first())
+    _IDX.update(sig=sig, inv=inv, ln=ln, art=art)
+    if path is None:
+        path = _cache_path()
+    try:
+        tmp = str(path) + ".tmp"
+        with gzip.open(tmp, "wb", compresslevel=3) as f:
+            pickle.dump({"sig": sig, "inv": inv, "ln": ln, "art": art}, f, protocol=4)
+        os.replace(tmp, path)
+    except Exception:
+        pass
+    return _IDX
+
+
+def build_index_cache(force=True):
+    """Rebuild the inverted index and write it to disk. Call this after ingesting documents."""
+    if force:
+        _IDX["sig"] = None
+    return _build_index()
 
 
 def _index():
-    """In-process inverted index over passage text, rebuilt only when the passage table changes (keeps per-query CPU flat)."""
+    """In-process inverted index over passage text, loaded from disk when the library has not changed."""
     sig = (Passage.objects.count(), Passage.objects.order_by("-id").values_list("id", flat=True).first())
-    if _IDX["sig"] != sig:
-        inv, ln, art = {}, {}, {}
-        for pid, norm, an in Passage.objects.order_by().values_list("id", "normalized", "article_number").iterator(chunk_size=2000):
-            c = Counter(stem(w) for w in re.findall(r"\w+", norm or ""))
-            ln[pid] = sum(c.values())
-            for w, f in c.items():
-                inv.setdefault(w, {})[pid] = f
-            art[pid] = (normalize(an or "").split()[0:1] or [""])[0]
-        _IDX.update(sig=sig, inv=inv, ln=ln, art=art)
-    return _IDX
+    if _IDX["sig"] == sig:
+        return _IDX
+    try:
+        with gzip.open(_cache_path(), "rb") as f:
+            blob = pickle.load(f)
+        if blob.get("sig") == sig:
+            _IDX.update(blob)
+            return _IDX
+    except Exception:
+        pass
+    return _build_index(sig)
 
 
 def _shortlist(qs, query, limit=80):
